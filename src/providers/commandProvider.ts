@@ -30,9 +30,13 @@ export default class CommandProvider {
   ) => {
     const target = position.with({character: 0});
     const snippet = new vscode.SnippetString();
-    const lineAbove = textEditor.document.lineAt(target.line - 1);
-    if (lineAbove.text !== 'options:' && !lineAbove.isEmptyOrWhitespace) {
-      snippet.appendText('\n');
+    // The command can run with the cursor on the first line (e.g. from the
+    // command palette or another extension), where there is no line above.
+    if (target.line > 0) {
+      const lineAbove = textEditor.document.lineAt(target.line - 1);
+      if (lineAbove.text !== 'options:' && !lineAbove.isEmptyOrWhitespace) {
+        snippet.appendText('\n');
+      }
     }
 
     snippet
@@ -44,7 +48,7 @@ export default class CommandProvider {
       .appendText('      email: ').appendPlaceholder('yourname@sentry.io').appendText('\n')
       .appendText('    segments: []\n');
 
-    textEditor.insertSnippet(snippet, target, {
+    return textEditor.insertSnippet(snippet, target, {
       undoStopBefore: true,
       undoStopAfter: true,
       keepWhitespace: true,
