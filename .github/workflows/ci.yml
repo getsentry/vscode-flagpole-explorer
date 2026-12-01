@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     # `pnpm install` downloads Playwright Chromium, which does not support Ubuntu 26.04 yet.
