@@ -10,8 +10,13 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    permissions:
+      contents: read
     # `pnpm install` downloads Playwright Chromium, which does not support Ubuntu 26.04 yet.
     runs-on: ubuntu-24.04
     env:
@@ -81,6 +86,9 @@ jobs:
           path: ${{ steps.package.outputs.vsixPath }}
 
   publish:
+    permissions:
+      # ncipollo/release-action creates the release tag and GitHub release.
+      contents: write
     needs: build
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/releases/')
     runs-on: ubuntu-latest

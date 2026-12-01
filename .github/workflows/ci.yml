@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   lint:
+    permissions:
+      contents: read
     # `pnpm install` downloads Playwright Chromium, which does not support Ubuntu 26.04 yet.
     runs-on: ubuntu-24.04
     env:
@@ -39,6 +41,8 @@ jobs:
       - run: pnpm run knip
 
   test:
+    permissions:
+      contents: read
     # `pnpm install` downloads Playwright Chromium, which does not support Ubuntu 26.04 yet.
     runs-on: ubuntu-24.04
     env:
