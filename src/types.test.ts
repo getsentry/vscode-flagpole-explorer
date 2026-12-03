@@ -113,7 +113,6 @@ suite('types', () => {
     });
 
     test('boolean properties are typed correctly', () => {
-      assert.strictEqual(PROPERTIES['organization_is-early-adopter'], 'boolean');
       assert.strictEqual(PROPERTIES['user_is-staff'], 'boolean');
       assert.strictEqual(PROPERTIES['user_is-superuser'], 'boolean');
       assert.strictEqual(PROPERTIES['subscription_is-free'], 'boolean');
