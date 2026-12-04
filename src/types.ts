@@ -74,7 +74,6 @@ export type Condition = InCondition | NotInCondition | ContainsCondition | NotCo
 export type OperatorName = Condition['operator'];
 export type PropertyName = 
   | 'organization_id'
-  | 'organization_is-early-adopter'
   | 'organization_name'
   | 'organization_slug'
   | 'project_id'
@@ -102,7 +101,6 @@ export type PropertyType = 'number' | 'string' | 'boolean';
 
 export const PROPERTIES: Record<PropertyName, PropertyType> = {
   'organization_id': 'string',
-  'organization_is-early-adopter': 'boolean',
   'organization_name': 'string',
   'organization_slug': 'string',
   'project_id': 'number',

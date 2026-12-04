@@ -146,11 +146,11 @@ suite('transformers', () => {
 
     test('segment with no rollout field and conditions is partial', () => {
       const symbol = makeSymbol('0', '', [
-        makeSymbol('name', 'EA'),
+        makeSymbol('name', 'staff'),
         makeConditions([
           makeSymbol('0', '', [
             makeSymbol('operator', 'equals'),
-            makeSymbol('property', 'organization_is-early-adopter'),
+            makeSymbol('property', 'user_is-staff'),
             makeSymbol('value', 'true'),
           ]),
         ]),

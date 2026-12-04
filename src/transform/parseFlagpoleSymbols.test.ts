@@ -225,10 +225,10 @@ suite('parseFlagpoleSymbols', () => {
     const feature = await firstFeature(`options:
   feature.organizations:scalar-value:
     segments:
-      - name: EA
+      - name: staff
         conditions:
           - operator: equals
-            property: organization_is-early-adopter
+            property: user_is-staff
             value: true
 `);
     assert.deepStrictEqual(feature.segments[0].conditions[0].value, 'true');
