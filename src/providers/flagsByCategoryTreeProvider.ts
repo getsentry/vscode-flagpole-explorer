@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import OutlineStore from '../stores/outlineStore';
+import { Visibility } from '../stores/fileVisibility';
 import { ValueTreeItem } from '../treeview/treeViewItems';
 import { getRolloutStateIconPath } from '../utils/getRolloutStateIconPath';
 import { LogicalFeature } from '../transform/transformers';
@@ -26,13 +27,16 @@ abstract class FlagsByCategoryTreeProvider implements vscode.TreeDataProvider<Ca
 
   constructor(
     private outlineStore: OutlineStore,
+    private visibility: Visibility,
     private valueMapName: 'allOwners' | 'allRollouts' | 'allEnabled' | 'allCreatedAt',
     private elementFieldName: 'owner' | 'rolloutState' | 'enabled' | 'created_at',
   ) {
-    this.outlineStore.event(() => {
+    const refresh = () => {
       this.model = undefined;
       this.didChangeTreeData.fire();
-    });
+    };
+    this.outlineStore.event(refresh);
+    this.visibility.onDidChange(refresh);
   }
 
   private getModel(): Promise<Model> {
@@ -40,7 +44,7 @@ abstract class FlagsByCategoryTreeProvider implements vscode.TreeDataProvider<Ca
   }
 
   private async buildModel(): Promise<Model> {
-    const snapshot = await AllFlagsSnapshot.load(this.outlineStore);
+    const snapshot = await AllFlagsSnapshot.load(this.outlineStore, this.visibility);
     const groups = new Map<string, FeatureGroup>();
     for (const outline of snapshot.outlines) {
       for (const value of Object.values(outline.map?.[this.valueMapName] ?? {})) {
@@ -82,8 +86,8 @@ abstract class FlagsByCategoryTreeProvider implements vscode.TreeDataProvider<Ca
 }
 
 export class FlagsByCreatedAtTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allCreatedAt', 'created_at');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allCreatedAt', 'created_at');
   }
 
   protected getValueTreeItem(element: FeatureGroup) {
@@ -95,8 +99,8 @@ export class FlagsByCreatedAtTreeViewProvider extends FlagsByCategoryTreeProvide
 }
 
 export class FlagsByEnabledTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allEnabled', 'enabled');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allEnabled', 'enabled');
   }
 
   protected getValueTreeItem(element: FeatureGroup) {
@@ -112,8 +116,8 @@ export class FlagsByEnabledTreeViewProvider extends FlagsByCategoryTreeProvider 
 }
 
 export class FlagsByOwnerTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allOwners', 'owner');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allOwners', 'owner');
   }
 
   protected getValueTreeItem(element: FeatureGroup) {
@@ -132,8 +136,8 @@ export class FlagsByOwnerTreeViewProvider extends FlagsByCategoryTreeProvider {
 }
 
 export class FlagsByRolloutTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allRollouts', 'rolloutState');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allRollouts', 'rolloutState');
   }
 
   protected getValueTreeItem(element: FeatureGroup) {

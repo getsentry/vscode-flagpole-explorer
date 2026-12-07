@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as sentryVscode from '../utils/sentryVscode';
 import OutlineStore from '../stores/outlineStore';
+import { Visibility } from '../stores/fileVisibility';
 import FlagsByNameTreeViewProvider from './flagsByNameTreeViewProvider';
 import FlagsByRegionTreeViewProvider from './flagsByRegionTreeViewProvider';
 import {
@@ -17,6 +18,7 @@ export default class WindowEventHandlerProvider {
   constructor(
     private context: vscode.ExtensionContext,
     private outlineStore: OutlineStore,
+    private visibility: Visibility,
     private documentFilter: vscode.DocumentFilter,
   ) {}
 
@@ -25,31 +27,31 @@ export default class WindowEventHandlerProvider {
     this.views = [
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByName', 
-        {treeDataProvider: new FlagsByNameTreeViewProvider(this.outlineStore)},
+        {treeDataProvider: new FlagsByNameTreeViewProvider(this.outlineStore, this.visibility)},
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByRegion',
-        {treeDataProvider: new FlagsByRegionTreeViewProvider(this.outlineStore), showCollapseAll: true},
+        {treeDataProvider: new FlagsByRegionTreeViewProvider(this.outlineStore, this.visibility), showCollapseAll: true},
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByEnabled', 
-        {treeDataProvider: new FlagsByEnabledTreeViewProvider(this.outlineStore), showCollapseAll: true},
+        {treeDataProvider: new FlagsByEnabledTreeViewProvider(this.outlineStore, this.visibility), showCollapseAll: true},
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByCreatedAt', 
-        {treeDataProvider: new FlagsByCreatedAtTreeViewProvider(this.outlineStore), showCollapseAll: true},
+        {treeDataProvider: new FlagsByCreatedAtTreeViewProvider(this.outlineStore, this.visibility), showCollapseAll: true},
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByOwner', 
-        {treeDataProvider: new FlagsByOwnerTreeViewProvider(this.outlineStore), showCollapseAll: true},
+        {treeDataProvider: new FlagsByOwnerTreeViewProvider(this.outlineStore, this.visibility), showCollapseAll: true},
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByRollout', 
-        {treeDataProvider: new FlagsByRolloutTreeViewProvider(this.outlineStore), showCollapseAll: true},
+        {treeDataProvider: new FlagsByRolloutTreeViewProvider(this.outlineStore, this.visibility), showCollapseAll: true},
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsWithExtraSegments', 
-        {treeDataProvider: new FlagsByNameTreeViewProvider(this.outlineStore, feature => feature.hasExtraSegments)},
+        {treeDataProvider: new FlagsByNameTreeViewProvider(this.outlineStore, this.visibility, feature => feature.hasExtraSegments)},
       ),
     ];
 

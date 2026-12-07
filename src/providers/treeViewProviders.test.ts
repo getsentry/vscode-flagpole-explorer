@@ -1,6 +1,7 @@
 import * as assert from '../test-utils/assert';
 import * as vscode from 'vscode';
 import OutlineStore from '../stores/outlineStore';
+import { Visibility } from '../stores/fileVisibility';
 import { LogicalFeature } from '../transform/transformers';
 import FlagsByNameTreeViewProvider from './flagsByNameTreeViewProvider';
 import FlagsByRegionTreeViewProvider from './flagsByRegionTreeViewProvider';
@@ -37,6 +38,24 @@ function makeFeature(name: string, owner: string, {extraSegments = false} = {}):
 const regionUri = (region: string) =>
   vscode.Uri.parse(`file:///automator/option-values/getsentry-features/${region}/values.yaml`);
 
+/** Hides any file whose path contains `/.hidden/` until `showHidden` is set. */
+class FakeVisibility implements Visibility {
+  private didChange = new vscode.EventEmitter<void>();
+  public onDidChange = this.didChange.event;
+  private showHidden = false;
+
+  isVisible(uri: vscode.Uri): boolean {
+    return this.showHidden || !uri.path.includes('/.hidden/');
+  }
+
+  setShowHidden(value: boolean) {
+    this.showHidden = value;
+    this.didChange.fire();
+  }
+}
+
+const visible = new FakeVisibility();
+
 class FakeOutlineStore extends OutlineStore {
   constructor(private files: Map<string, vscode.DocumentSymbol[]>) {
     super();
@@ -51,10 +70,15 @@ class FakeOutlineStore extends OutlineStore {
   }
 }
 
+/** Keys are region names, or a `prefix:region` pair for another checkout. */
 async function makeStore(files: Record<string, vscode.DocumentSymbol[]>): Promise<OutlineStore> {
-  const store = new FakeOutlineStore(new Map(Object.entries(files).map(([region, features]) => [regionUri(region).toString(), features])));
-  for (const region of Object.keys(files)) {
-    await store.fire({uri: regionUri(region)});
+  const uriFor = (key: string) => {
+    const [prefix, region] = key.includes(':') ? key.split(':') : ['/automator', key];
+    return vscode.Uri.parse(`file://${prefix}/option-values/getsentry-features/${region}/values.yaml`);
+  };
+  const store = new FakeOutlineStore(new Map(Object.entries(files).map(([key, features]) => [uriFor(key).toString(), features])));
+  for (const key of Object.keys(files)) {
+    await store.fire({uri: uriFor(key)});
   }
   store.markReady();
   return store;
@@ -70,7 +94,7 @@ suite('tree view providers', () => {
         default: [makeFeature('zebra', 'team-a'), makeFeature('apple', 'team-b')],
         de: [],
       });
-      const provider = new FlagsByRegionTreeViewProvider(store);
+      const provider = new FlagsByRegionTreeViewProvider(store, visible);
 
       const regions = await provider.getChildren() as vscode.Uri[];
       const labels = await Promise.all(regions.map(async uri => (await provider.getTreeItem(uri)).label));
@@ -87,7 +111,7 @@ suite('tree view providers', () => {
         default: [makeFeature('zebra', 'team-a'), makeFeature('apple', 'team-b')],
         us: [],
       });
-      const provider = new FlagsByNameTreeViewProvider(store);
+      const provider = new FlagsByNameTreeViewProvider(store, visible);
 
       const flags = await provider.getChildren();
       assert.deepStrictEqual(names(flags), ['apple', 'zebra']);
@@ -100,7 +124,7 @@ suite('tree view providers', () => {
         default: [makeFeature('shared', 'team-a')],
         us: [makeFeature('shared', 'team-a')],
       });
-      const provider = new FlagsByNameTreeViewProvider(store);
+      const provider = new FlagsByNameTreeViewProvider(store, visible);
 
       const flags = await provider.getChildren();
       const descriptions = await Promise.all(flags.map(async flag => (await provider.getTreeItem(flag)).description));
@@ -111,7 +135,7 @@ suite('tree view providers', () => {
       const store = await makeStore({
         default: [makeFeature('fine', 'team-a'), makeFeature('broken', 'team-a', {extraSegments: true})],
       });
-      const provider = new FlagsByNameTreeViewProvider(store, feature => feature.hasExtraSegments);
+      const provider = new FlagsByNameTreeViewProvider(store, visible, feature => feature.hasExtraSegments);
 
       assert.deepStrictEqual(names(await provider.getChildren()), ['broken']);
     });
@@ -123,7 +147,7 @@ suite('tree view providers', () => {
         default: [makeFeature('b-flag', 'team-a'), makeFeature('c-flag', 'team-b')],
         us: [makeFeature('a-flag', 'team-a')],
       });
-      const provider = new FlagsByOwnerTreeViewProvider(store);
+      const provider = new FlagsByOwnerTreeViewProvider(store, visible);
 
       const owners = await provider.getChildren();
       const ownerLabels = await Promise.all(owners.map(async owner => (await provider.getTreeItem(owner)).label));
@@ -135,6 +159,50 @@ suite('tree view providers', () => {
       // reveal() walks up with getParent and needs the same object getChildren gave.
       assert.strictEqual(await provider.getParent(teamA[0]), owners[0]);
       assert.strictEqual(await provider.getParent(owners[0]), undefined);
+    });
+  });
+
+  suite('hidden folders', () => {
+    const worktree = '/automator/.hidden/worktrees/wt';
+
+    test('leaves files in hidden folders out of every view, with short labels', async () => {
+      const store = await makeStore({
+        default: [makeFeature('flag', 'team-a')],
+        [`${worktree}:default`]: [makeFeature('flag', 'team-a')],
+      });
+      const visibility = new FakeVisibility();
+
+      const byRegion = new FlagsByRegionTreeViewProvider(store, visibility);
+      const regions = await byRegion.getChildren() as vscode.Uri[];
+      assert.deepStrictEqual(await Promise.all(regions.map(async uri => (await byRegion.getTreeItem(uri)).label)), ['default']);
+
+      const byName = new FlagsByNameTreeViewProvider(store, visibility);
+      const flags = await byName.getChildren();
+      assert.strictEqual(flags.length, 1);
+      assert.strictEqual((await byName.getTreeItem(flags[0])).description, undefined);
+
+      const byOwner = new FlagsByOwnerTreeViewProvider(store, visibility);
+      const [teamA] = await byOwner.getChildren();
+      assert.strictEqual((await byOwner.getChildren(teamA)).length, 1);
+    });
+
+    test('toggling the setting refreshes the views to include them', async () => {
+      const store = await makeStore({
+        default: [makeFeature('flag', 'team-a')],
+        [`${worktree}:default`]: [makeFeature('flag', 'team-a')],
+      });
+      const visibility = new FakeVisibility();
+      const byName = new FlagsByNameTreeViewProvider(store, visibility);
+      assert.strictEqual((await byName.getChildren()).length, 1);
+
+      let refreshed = false;
+      byName.onDidChangeTreeData(() => { refreshed = true; });
+      visibility.setShowHidden(true);
+
+      assert.ok(refreshed);
+      const flags = await byName.getChildren();
+      const descriptions = await Promise.all(flags.map(async flag => (await byName.getTreeItem(flag)).description));
+      assert.deepStrictEqual(descriptions, ['wt/default', 'automator/default']);
     });
   });
 });

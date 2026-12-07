@@ -10,6 +10,7 @@ import FeatureNameLanguageProvider from './providers/featureNameLanguageProvider
 import SegmentLanguageProvider from './providers/segmentLanguageProvider';
 import ConditionLanguageProvider from './providers/conditionLanguageProvider';
 import SelectedElementsStore from './stores/selectedElementsStore';
+import FileVisibility from './stores/fileVisibility';
 import {
   initializeSentry,
   withSentrySync,
@@ -64,6 +65,8 @@ export function activate(context: vscode.ExtensionContext) {
           () => new SelectedElementsStore(outlineStore, flagpoleFileDocumentFilter)
         );
 
+        const fileVisibility = new FileVisibility();
+
         addBreadcrumb('Registering providers', 'setup');
 
         // Register all providers with error handling
@@ -71,9 +74,10 @@ export function activate(context: vscode.ExtensionContext) {
           context.subscriptions.push(
             outlineStore,
             ...safeRegister('selectedElementsStore', () => selectedElementsStore.register()),
+            ...safeRegister('fileVisibility', () => fileVisibility.register()),
             ...safeRegister('commandProvider', () => new CommandProvider(context).register()),
             ...safeRegister('windowEventHandler', () => 
-              new WindowEventHandlerProvider(context, outlineStore, flagpoleFileDocumentFilter).register()
+              new WindowEventHandlerProvider(context, outlineStore, fileVisibility, flagpoleFileDocumentFilter).register()
             ),
             ...safeRegister('workspaceEventHandler', () => 
               new WorkspaceEventHandlerProvider(outlineStore, flagpoleFileDocumentFilter).register()

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import OutlineStore from '../stores/outlineStore';
+import { Visibility } from '../stores/fileVisibility';
 import { LogicalFeature } from '../transform/transformers';
 import { AllFlagsSnapshot, byName } from './allFlagsSnapshot';
 
@@ -14,16 +15,19 @@ export default class FlagsByNameTreeViewProvider implements vscode.TreeDataProvi
 
   constructor(
     private outlineStore: OutlineStore,
+    private visibility: Visibility,
     private include: (feature: LogicalFeature) => boolean = () => true,
   ) {
-    this.outlineStore.event(() => {
+    const refresh = () => {
       this.snapshot = undefined;
       this.didChangeTreeData.fire();
-    });
+    };
+    this.outlineStore.event(refresh);
+    this.visibility.onDidChange(refresh);
   }
 
   private getSnapshot(): Promise<AllFlagsSnapshot> {
-    return this.snapshot ??= AllFlagsSnapshot.load(this.outlineStore);
+    return this.snapshot ??= AllFlagsSnapshot.load(this.outlineStore, this.visibility);
   }
 
   public async getTreeItem(feature: LogicalFeature): Promise<vscode.TreeItem> {

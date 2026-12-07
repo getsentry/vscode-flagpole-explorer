@@ -45,6 +45,11 @@
           "description": "Pattern to use to match the flagpole file",
           "default": "**/getsentry-features/*/values.yaml"
         },
+        "flagpole-explorer.showHiddenFolders": {
+          "type": "boolean",
+          "description": "Show flag files inside hidden folders (names starting with `.`), such as worktrees in `.claude/worktrees`",
+          "default": false
+        },
         "flagpole-explorer.render.renderRolloutHints": {
           "type": "boolean",
           "description": "Show Rollout inline hints",
@@ -105,6 +110,18 @@
         "category": "Flagpole",
         "command": "flagpole-explorer.show-evaluate-view",
         "title": "Evaluate Flag"
+      },
+      {
+        "category": "Flagpole",
+        "command": "flagpole-explorer.showHiddenFolders",
+        "title": "Show Files in Hidden Folders",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "category": "Flagpole",
+        "command": "flagpole-explorer.hideHiddenFolders",
+        "title": "Hide Files in Hidden Folders",
+        "icon": "$(eye)"
       }
     ],
     "viewsContainers": {
@@ -164,7 +181,29 @@
     },
     "menus": {
       "editor/context": [],
-      "view/item/context": []
+      "view/item/context": [],
+      "view/title": [
+        {
+          "command": "flagpole-explorer.showHiddenFolders",
+          "when": "view =~ /^sentryFlagpole/ && !config.flagpole-explorer.showHiddenFolders",
+          "group": "navigation"
+        },
+        {
+          "command": "flagpole-explorer.hideHiddenFolders",
+          "when": "view =~ /^sentryFlagpole/ && config.flagpole-explorer.showHiddenFolders",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "flagpole-explorer.showHiddenFolders",
+          "when": "!config.flagpole-explorer.showHiddenFolders"
+        },
+        {
+          "command": "flagpole-explorer.hideHiddenFolders",
+          "when": "config.flagpole-explorer.showHiddenFolders"
+        }
+      ]
     },
     "viewsWelcome": [
       {

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import OutlineStore, { Outline } from '../stores/outlineStore';
+import { Visibility } from '../stores/fileVisibility';
 import { LogicalFeature } from '../transform/transformers';
 import { FeatureTreeItem } from '../treeview/treeViewItems';
 import { getDisambiguatedLabel } from '../utils/getDisambiguatedLabel';
@@ -15,10 +16,10 @@ export class AllFlagsSnapshot {
     private readonly regionLabels: undefined | Map<string, string>,
   ) {}
 
-  public static async load(store: OutlineStore): Promise<AllFlagsSnapshot> {
+  public static async load(store: OutlineStore, visibility: Visibility): Promise<AllFlagsSnapshot> {
     await store.whenReady();
-    const outlines = await store.allOutlines();
-    const uris = store.knownUris();
+    const outlines = (await store.allOutlines()).filter(outline => visibility.isVisible(outline.uri));
+    const uris = outlines.map(outline => outline.uri);
     const populated = outlines.filter(outline => outline.map?.allFeatures.length);
     // Most region files are empty; naming the region only helps once flags
     // with the same name can come from more than one file.
