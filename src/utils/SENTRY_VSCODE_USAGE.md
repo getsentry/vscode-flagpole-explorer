@@ -293,13 +293,13 @@ export default class FlagpoleProvider {
 
   private onDidChangeActiveTextEditor(editor: vscode.TextEditor | undefined) {
     // Errors are logged but not shown to users (events fire frequently)
-    if (editor?.document.fileName.endsWith('flagpole.yaml')) {
+    if (editor && isFlagpoleFile(editor.document.uri)) {
       this.refreshOutline(editor.document);
     }
   }
 
   private async onDidSaveTextDocument(document: vscode.TextDocument) {
-    if (document.fileName.endsWith('flagpole.yaml')) {
+    if (isFlagpoleFile(document.uri)) {
       await this.validateDocument(document);
     }
   }

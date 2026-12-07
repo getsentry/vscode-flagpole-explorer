@@ -15,7 +15,7 @@ function makeSymbol(name: string, range: vscode.Range): vscode.DocumentSymbol {
   return new vscode.DocumentSymbol(name, '', vscode.SymbolKind.Property, range, range);
 }
 
-const uri = vscode.Uri.parse('file:///test/flagpole.yaml');
+const uri = vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml');
 
 function makeFeature(name: string, range: vscode.Range): LogicalFeature {
   return {

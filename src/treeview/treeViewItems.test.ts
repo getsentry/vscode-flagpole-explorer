@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { FileTreeItem, ValueTreeItem, FeatureTreeItem } from './treeViewItems';
 import { LogicalFeature, LogicalValue } from '../transform/transformers';
 
-const uri = vscode.Uri.parse('file:///test/flagpole.yaml');
+const uri = vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml');
 
 function makeSymbol(name: string, range?: vscode.Range): vscode.DocumentSymbol {
   const r = range ?? new vscode.Range(0, 0, 0, 0);
@@ -55,8 +55,8 @@ suite('treeViewItems', () => {
     });
 
     test('uses provided label to disambiguate same-named files', () => {
-      const item = new FileTreeItem(uri, '42', 'options/default/flagpole.yaml');
-      assert.strictEqual(item.label, 'options/default/flagpole.yaml');
+      const item = new FileTreeItem(uri, '42', 'default');
+      assert.strictEqual(item.label, 'default');
     });
   });
 
