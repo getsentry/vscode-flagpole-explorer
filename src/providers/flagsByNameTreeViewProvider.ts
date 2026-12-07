@@ -1,48 +1,48 @@
 import * as vscode from 'vscode';
 import OutlineStore from '../stores/outlineStore';
-import { FeatureTreeItem, FileTreeItem } from '../treeview/treeViewItems';
+import { Visibility } from '../stores/fileVisibility';
 import { LogicalFeature } from '../transform/transformers';
-import { getDisambiguatedLabel } from '../utils/getDisambiguatedLabel';
+import { AllFlagsSnapshot, byName } from './allFlagsSnapshot';
 
-type TreeViewElement = vscode.Uri | LogicalFeature;
-
-export default class FlagsByNameTreeViewProvider implements vscode.TreeDataProvider<TreeViewElement> {
-  private didChangeTreeData = new vscode.EventEmitter<TreeViewElement | undefined | null | void>();
+/**
+ * A flat, A–Z list of the flags in every file. `include` narrows it, e.g. to
+ * flags with problems.
+ */
+export default class FlagsByNameTreeViewProvider implements vscode.TreeDataProvider<LogicalFeature> {
+  private didChangeTreeData = new vscode.EventEmitter<void>();
   public onDidChangeTreeData = this.didChangeTreeData.event;
+  private snapshot?: Promise<AllFlagsSnapshot>;
 
-  constructor(private outlineStore: OutlineStore) {
-    this.outlineStore.event(() => {
-      this.didChangeTreeData.fire(undefined);
-    });
+  constructor(
+    private outlineStore: OutlineStore,
+    private visibility: Visibility,
+    private include: (feature: LogicalFeature) => boolean = () => true,
+  ) {
+    const refresh = () => {
+      this.snapshot = undefined;
+      this.didChangeTreeData.fire();
+    };
+    this.outlineStore.event(refresh);
+    this.visibility.onDidChange(refresh);
   }
 
-  public async getTreeItem(element: TreeViewElement): Promise<vscode.TreeItem> {
-    if (element instanceof vscode.Uri) {
-      const outline = await this.outlineStore.getOutline(element);
-      const label = getDisambiguatedLabel(element, this.outlineStore.knownUris());
-      return new FileTreeItem(element, String(outline?.map?.allFeatures.length ?? ''), label);
-    } else {
-      return new FeatureTreeItem(element);
-    }
+  private getSnapshot(): Promise<AllFlagsSnapshot> {
+    return this.snapshot ??= AllFlagsSnapshot.load(this.outlineStore, this.visibility);
   }
 
-  public async getChildren(element?: TreeViewElement): Promise<TreeViewElement[]> {
-    if (!element) {
-      await this.outlineStore.whenReady();
-      return this.outlineStore.knownUris();
-    } else if (element instanceof vscode.Uri) {
-      const outline = await this.outlineStore.getOutline(element);
-      return (outline?.map?.allFeatures ?? []).toSorted((a, b) => a.name.localeCompare(b.name));;
-    } else {
+  public async getTreeItem(feature: LogicalFeature): Promise<vscode.TreeItem> {
+    return (await this.getSnapshot()).featureTreeItem(feature);
+  }
+
+  public async getChildren(element?: LogicalFeature): Promise<LogicalFeature[]> {
+    if (element) {
       return [];
     }
+    const snapshot = await this.getSnapshot();
+    return snapshot.features.filter(this.include).toSorted(byName);
   }
 
-  getParent(element: TreeViewElement): undefined | TreeViewElement {
-    if (element instanceof vscode.Uri) {
-      return undefined;
-    } else {
-      return element.uri;
-    }
+  getParent(): undefined {
+    return undefined;
   }
 }

@@ -18,7 +18,7 @@ async function firstFeature(content: string) {
   assert.ok(options, 'expected an options symbol');
   const featureSymbol = options.children[0];
   assert.ok(featureSymbol, 'expected at least one feature');
-  return symbolToLogicalFeature(vscode.Uri.parse('file:///test/flagpole.yaml'), featureSymbol);
+  return symbolToLogicalFeature(vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml'), featureSymbol);
 }
 
 suite('parseFlagpoleSymbols', () => {
@@ -151,7 +151,7 @@ suite('parseFlagpoleSymbols', () => {
 `);
     const options = findChild(symbols, 'options');
     assert.ok(options);
-    const uri = vscode.Uri.parse('file:///test/flagpole.yaml');
+    const uri = vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml');
     const mapFeature = symbolToLogicalFeature(uri, options.children[0]);
     const scalarFeature = symbolToLogicalFeature(uri, options.children[1]);
     assert.strictEqual(mapFeature.owner, 'issue_detection');

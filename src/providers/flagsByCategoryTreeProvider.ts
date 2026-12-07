@@ -1,76 +1,96 @@
 import * as vscode from 'vscode';
 import OutlineStore from '../stores/outlineStore';
-import { FeatureTreeItem, FileTreeItem, ValueTreeItem } from '../treeview/treeViewItems';
+import { Visibility } from '../stores/fileVisibility';
+import { ValueTreeItem } from '../treeview/treeViewItems';
 import { getRolloutStateIconPath } from '../utils/getRolloutStateIconPath';
-import { getDisambiguatedLabel } from '../utils/getDisambiguatedLabel';
-import { LogicalFeature, LogicalValue } from '../transform/transformers';
+import { LogicalFeature } from '../transform/transformers';
 import { RolloutState } from '../types';
+import { AllFlagsSnapshot, byName } from './allFlagsSnapshot';
 
-export type CategoryTreeViewElement = vscode.Uri | LogicalValue | LogicalFeature;
+/** One value (an owner, a rollout state, ...) and its flags from every file. */
+class FeatureGroup {
+  public children: LogicalFeature[] = [];
+  constructor(public readonly value: string) {}
+}
+
+export type CategoryTreeViewElement = FeatureGroup | LogicalFeature;
+
+type Model = {
+  snapshot: AllFlagsSnapshot;
+  groups: Map<string, FeatureGroup>;
+};
 
 abstract class FlagsByCategoryTreeProvider implements vscode.TreeDataProvider<CategoryTreeViewElement> {
-  private didChangeTreeData = new vscode.EventEmitter<CategoryTreeViewElement | undefined | null | void>();
+  private didChangeTreeData = new vscode.EventEmitter<void>();
   public onDidChangeTreeData = this.didChangeTreeData.event;
+  private model?: Promise<Model>;
 
   constructor(
     private outlineStore: OutlineStore,
+    private visibility: Visibility,
     private valueMapName: 'allOwners' | 'allRollouts' | 'allEnabled' | 'allCreatedAt',
     private elementFieldName: 'owner' | 'rolloutState' | 'enabled' | 'created_at',
   ) {
-    this.outlineStore.event(() => {
-      this.didChangeTreeData.fire(undefined);
-    });
+    const refresh = () => {
+      this.model = undefined;
+      this.didChangeTreeData.fire();
+    };
+    this.outlineStore.event(refresh);
+    this.visibility.onDidChange(refresh);
+  }
+
+  private getModel(): Promise<Model> {
+    return this.model ??= this.buildModel();
+  }
+
+  private async buildModel(): Promise<Model> {
+    const snapshot = await AllFlagsSnapshot.load(this.outlineStore, this.visibility);
+    const groups = new Map<string, FeatureGroup>();
+    for (const outline of snapshot.outlines) {
+      for (const value of Object.values(outline.map?.[this.valueMapName] ?? {})) {
+        const group = groups.get(value.value) ?? new FeatureGroup(value.value);
+        group.children.push(...value.children);
+        groups.set(value.value, group);
+      }
+    }
+    return {snapshot, groups};
   }
 
   public async getTreeItem(element: CategoryTreeViewElement): Promise<vscode.TreeItem> {
-    if (element instanceof vscode.Uri) {
-      const outline = await this.outlineStore.getOutline(element);
-      const label = getDisambiguatedLabel(element, this.outlineStore.knownUris());
-      return new FileTreeItem(element, String(Object.keys(outline?.map?.[this.valueMapName] ?? {}).length), label);
-    } else if (element instanceof LogicalValue) {
+    if (element instanceof FeatureGroup) {
       return this.getValueTreeItem(element);
-    } else {
-      return new FeatureTreeItem(element);
     }
+    return (await this.getModel()).snapshot.featureTreeItem(element);
   }
 
-  protected abstract getValueTreeItem(element: LogicalValue): vscode.TreeItem;
+  protected abstract getValueTreeItem(element: FeatureGroup): vscode.TreeItem;
 
   public async getChildren(element?: CategoryTreeViewElement): Promise<CategoryTreeViewElement[]> {
     if (!element) {
-      await this.outlineStore.whenReady();
-      return this.outlineStore.knownUris();
-    } else if (element instanceof vscode.Uri) {
-      const outline = await this.outlineStore.getOutline(element);
-      return Object.values(outline?.map?.[this.valueMapName] ?? {}).toSorted((a, b) => a.value.localeCompare(b.value));
-    } else if (element instanceof LogicalValue) {
-      const outline = await this.outlineStore.getOutline(element.uri);
-      return outline?.map?.allFeatures.filter(feature => {
-        return String(feature[this.elementFieldName]) === element.value;
-      }) ?? [];
+      const {groups} = await this.getModel();
+      return Array.from(groups.values()).toSorted((a, b) => a.value.localeCompare(b.value));
+    } else if (element instanceof FeatureGroup) {
+      return element.children.toSorted(byName);
     } else {
       return [];
     }
   }
 
   async getParent(element: CategoryTreeViewElement): Promise<undefined | CategoryTreeViewElement> {
-    if (element instanceof vscode.Uri) {
+    if (element instanceof FeatureGroup) {
       return undefined;
-    } else if (element instanceof LogicalValue) {
-      return element.uri;
-    } else {
-      const outline = await this.outlineStore.getOutline(element.uri);
-      return outline?.map?.[this.valueMapName][String(element[this.elementFieldName])];
     }
+    const {groups} = await this.getModel();
+    return groups.get(String(element[this.elementFieldName]));
   }
 }
 
 export class FlagsByCreatedAtTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allCreatedAt', 'created_at');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allCreatedAt', 'created_at');
   }
 
-  protected getValueTreeItem(element: LogicalValue) {
+  protected getValueTreeItem(element: FeatureGroup) {
     const treeItem = new vscode.TreeItem(element.value, vscode.TreeItemCollapsibleState.Collapsed);
     treeItem.description = String(Object.keys(element.children).length);
     treeItem.iconPath = new vscode.ThemeIcon('calendar', new vscode.ThemeColor('icon.foreground')); 
@@ -79,11 +99,11 @@ export class FlagsByCreatedAtTreeViewProvider extends FlagsByCategoryTreeProvide
 }
 
 export class FlagsByEnabledTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allEnabled', 'enabled');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allEnabled', 'enabled');
   }
 
-  protected getValueTreeItem(element: LogicalValue) {
+  protected getValueTreeItem(element: FeatureGroup) {
     const treeItem = new vscode.TreeItem(element.value, vscode.TreeItemCollapsibleState.Collapsed);
     treeItem.description = String(Object.keys(element.children).length);
     if (element.value === 'true') {
@@ -96,11 +116,11 @@ export class FlagsByEnabledTreeViewProvider extends FlagsByCategoryTreeProvider 
 }
 
 export class FlagsByOwnerTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allOwners', 'owner');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allOwners', 'owner');
   }
 
-  protected getValueTreeItem(element: LogicalValue) {
+  protected getValueTreeItem(element: FeatureGroup) {
     const treeItem = new vscode.TreeItem(element.value, vscode.TreeItemCollapsibleState.Collapsed);
     treeItem.description = String(Object.keys(element.children).length);
     if (element.value === 'unknown') {
@@ -116,11 +136,11 @@ export class FlagsByOwnerTreeViewProvider extends FlagsByCategoryTreeProvider {
 }
 
 export class FlagsByRolloutTreeViewProvider extends FlagsByCategoryTreeProvider {
-  constructor(outlineStore: OutlineStore) {
-    super(outlineStore, 'allRollouts', 'rolloutState');
+  constructor(outlineStore: OutlineStore, visibility: Visibility) {
+    super(outlineStore, visibility, 'allRollouts', 'rolloutState');
   }
 
-  protected getValueTreeItem(element: LogicalValue) {
+  protected getValueTreeItem(element: FeatureGroup) {
     return new ValueTreeItem(element, element => getRolloutStateIconPath(element.value as RolloutState));
   } 
 }

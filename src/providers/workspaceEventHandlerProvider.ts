@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as sentryVscode from '../utils/sentryVscode';
 import { addBreadcrumb } from '../utils/sentry';
 import OutlineStore from '../stores/outlineStore';
+import { isFlagpoleFile } from '../utils/flagpoleFiles';
 
 function isDocumentOpen(uri: vscode.Uri): boolean {
   const key = uri.toString();
@@ -23,14 +24,14 @@ export default class WorkspaceEventHandlerProvider {
       // sentryVscode.workspace.onDidSaveTextDocument(),
       // sentryVscode.workspace.onDidCloseTextDocument(),
 
-      // We do care if flagpole.yaml is changed:
+      // We do care if a flagpole file is changed:
       sentryVscode.workspace.onDidChangeTextDocument(this.handleDidChangeTextDocument, this),
 
       // We do care if the workspace itself is changed:
       sentryVscode.workspace.onDidRenameFiles(this.handleDidRenameFiles, this),
       sentryVscode.workspace.onDidChangeWorkspaceFolders(this.handleDidChangeWorkspaceFolders, this),
 
-      // We do care if flagpole.yaml is changed on disk outside the editor,
+      // We do care if a flagpole file is changed on disk outside the editor,
       // e.g. by git pull/rebase/checkout running in the background:
       ...this.registerFileSystemWatcher(),
     ];
@@ -113,23 +114,23 @@ export default class WorkspaceEventHandlerProvider {
    */
   handleDidRenameFiles = (event: vscode.FileRenameEvent) => {
     const flagpoleFiles = event.files.filter(
-      file => file.oldUri.path.endsWith('/flagpole.yaml') || file.newUri.path.endsWith('/flagpole.yaml')
+      file => isFlagpoleFile(file.oldUri) || isFlagpoleFile(file.newUri)
     );
     
     if (flagpoleFiles.length > 0) {
-      addBreadcrumb('Handling flagpole.yaml file rename', 'workspace', 'info', {
+      addBreadcrumb('Handling flagpole file rename', 'workspace', 'info', {
         renamedFlagpoleFiles: flagpoleFiles.length,
       });
     }
 
     for (const file of event.files) {
-      if (file.oldUri.path.endsWith('/flagpole.yaml')) {
+      if (isFlagpoleFile(file.oldUri)) {
         addBreadcrumb('Forgetting outline for old path', 'workspace', 'debug', {
           oldPath: file.oldUri.path,
         });
         this.outlineStore.forgetOutline(file.oldUri);
       }
-      if (file.newUri.path.endsWith('/flagpole.yaml')) {
+      if (isFlagpoleFile(file.newUri)) {
         addBreadcrumb('Refreshing outline for new path', 'workspace', 'debug', {
           newPath: file.newUri.path,
         });

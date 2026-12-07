@@ -1,7 +1,7 @@
 {
   "name": "flagpole-explorer",
   "displayName": "Flagpole Explorer",
-  "description": "Visualize feature flags defined in flagpole.yaml",
+  "description": "Visualize feature flags defined in sentry-options-automator",
   "version": "0.0.0",
   "icon": "./dist/static/flag-128.png",
   "repository": {
@@ -25,14 +25,14 @@
   ],
   "pricing": "Free",
   "activationEvents": [
-    "workspaceContains:**/flagpole.yaml"
+    "workspaceContains:**/getsentry-features/*/values.yaml"
   ],
   "main": "./dist/extension.js",
   "browser": "./dist/extension.js",
   "contributes": {
     "configurationDefaults": {
       "files.associations": {
-        "flagpole.yaml": "yaml"
+        "**/getsentry-features/*/values.yaml": "yaml"
       },
       "yaml.maxItemsComputed": 50000
     },
@@ -43,7 +43,12 @@
         "flagpole-explorer.flagpoleFilePattern": {
           "type": "string",
           "description": "Pattern to use to match the flagpole file",
-          "default": "**/flagpole.yaml"
+          "default": "**/getsentry-features/*/values.yaml"
+        },
+        "flagpole-explorer.showHiddenFolders": {
+          "type": "boolean",
+          "description": "Show flag files inside hidden folders (names starting with `.`), such as worktrees in `.claude/worktrees`",
+          "default": false
         },
         "flagpole-explorer.render.renderRolloutHints": {
           "type": "boolean",
@@ -72,8 +77,8 @@
         },
         "flagpole-explorer.eval.flagpole-file": {
           "type": "string",
-          "description": "Location of the flagpole.yaml flag definition file",
-          "default": "$HOME/code/sentry-options-automator/options/default/flagpole.yaml"
+          "description": "Location of the values.yaml flag definition file",
+          "default": "$HOME/code/sentry-options-automator/option-values/getsentry-features/default/values.yaml"
         },
         "flagpole-explorer.allowSendingDiagnostics": {
           "type": "boolean",
@@ -87,24 +92,36 @@
         "category": "Flagpole",
         "command": "flagpole-explorer.addFeature",
         "title": "Add Feature",
-        "when": "resourceFilename == flagpole.yaml"
+        "when": "resourcePath =~ /\\/getsentry-features\\/[^\\/]+\\/values\\.yaml$/"
       },
       {
         "category": "Flagpole",
         "command": "flagpole-explorer.addSegment",
         "title": "Add Segment",
-        "when": "resourceFilename == flagpole.yaml"
+        "when": "resourcePath =~ /\\/getsentry-features\\/[^\\/]+\\/values\\.yaml$/"
       },
       {
         "category": "Flagpole",
         "command": "flagpole-explorer.addCondition",
         "title": "Add Condition",
-        "when": "resourceFilename == flagpole.yaml"
+        "when": "resourcePath =~ /\\/getsentry-features\\/[^\\/]+\\/values\\.yaml$/"
       },
       {
         "category": "Flagpole",
         "command": "flagpole-explorer.show-evaluate-view",
         "title": "Evaluate Flag"
+      },
+      {
+        "category": "Flagpole",
+        "command": "flagpole-explorer.showHiddenFolders",
+        "title": "Show Files in Hidden Folders",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "category": "Flagpole",
+        "command": "flagpole-explorer.hideHiddenFolders",
+        "title": "Hide Files in Hidden Folders",
+        "icon": "$(eye)"
       }
     ],
     "viewsContainers": {
@@ -123,6 +140,12 @@
           "name": "By Name",
           "icon": "./dist/static/flag.svg",
           "visibility": "visible"
+        },
+        {
+          "id": "sentryFlagpoleFlagsByRegion",
+          "name": "By Region",
+          "icon": "./dist/static/flag.svg",
+          "visibility": "collapsed"
         },
         {
           "id": "sentryFlagpoleFlagsByOwner",
@@ -158,12 +181,34 @@
     },
     "menus": {
       "editor/context": [],
-      "view/item/context": []
+      "view/item/context": [],
+      "view/title": [
+        {
+          "command": "flagpole-explorer.showHiddenFolders",
+          "when": "view =~ /^sentryFlagpole/ && !config.flagpole-explorer.showHiddenFolders",
+          "group": "navigation"
+        },
+        {
+          "command": "flagpole-explorer.hideHiddenFolders",
+          "when": "view =~ /^sentryFlagpole/ && config.flagpole-explorer.showHiddenFolders",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "flagpole-explorer.showHiddenFolders",
+          "when": "!config.flagpole-explorer.showHiddenFolders"
+        },
+        {
+          "command": "flagpole-explorer.hideHiddenFolders",
+          "when": "config.flagpole-explorer.showHiddenFolders"
+        }
+      ]
     },
     "viewsWelcome": [
       {
         "view": "sentryFlagpoleFlagsByEnabled",
-        "contents": "No `flagpole.yaml` found. Are you in the right repo or workspace?\n[Open `flagpole.yaml` In Github $(link-external)](https://github.com/getsentry/sentry-options-automator/blob/main/options/default/flagpole.yaml)"
+        "contents": "No `getsentry-features/*/values.yaml` found. Are you in the right repo or workspace?\n[Open `getsentry-features` In Github $(link-external)](https://github.com/getsentry/sentry-options-automator/tree/main/option-values/getsentry-features)"
       }
     ]
   },

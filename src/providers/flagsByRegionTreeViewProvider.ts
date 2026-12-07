@@ -1,26 +1,32 @@
 import * as vscode from 'vscode';
 import OutlineStore from '../stores/outlineStore';
+import { Visibility } from '../stores/fileVisibility';
 import { FeatureTreeItem, FileTreeItem } from '../treeview/treeViewItems';
 import { LogicalFeature } from '../transform/transformers';
 import { getDisambiguatedLabel } from '../utils/getDisambiguatedLabel';
+import { byName } from './allFlagsSnapshot';
 
 type TreeViewElement = vscode.Uri | LogicalFeature;
 
-export default class FlagsWithExtraSegmentsTreeViewProvider implements vscode.TreeDataProvider<TreeViewElement> {
+export default class FlagsByRegionTreeViewProvider implements vscode.TreeDataProvider<TreeViewElement> {
   private didChangeTreeData = new vscode.EventEmitter<TreeViewElement | undefined | null | void>();
   public onDidChangeTreeData = this.didChangeTreeData.event;
 
-  constructor(private outlineStore: OutlineStore) {
-    this.outlineStore.event(() => {
-      this.didChangeTreeData.fire(undefined);
-    });
+  constructor(private outlineStore: OutlineStore, private visibility: Visibility) {
+    const refresh = () => this.didChangeTreeData.fire(undefined);
+    this.outlineStore.event(refresh);
+    this.visibility.onDidChange(refresh);
+  }
+
+  private visibleUris(): vscode.Uri[] {
+    return this.outlineStore.knownUris().filter(uri => this.visibility.isVisible(uri));
   }
 
   public async getTreeItem(element: TreeViewElement): Promise<vscode.TreeItem> {
     if (element instanceof vscode.Uri) {
       const outline = await this.outlineStore.getOutline(element);
-      const label = getDisambiguatedLabel(element, this.outlineStore.knownUris());
-      return new FileTreeItem(element, String(outline?.map?.allFeatures.filter(feature => feature.hasExtraSegments).length ?? ''), label);
+      const label = getDisambiguatedLabel(element, this.visibleUris());
+      return new FileTreeItem(element, String(outline?.map?.allFeatures.length ?? ''), label);
     } else {
       return new FeatureTreeItem(element);
     }
@@ -29,10 +35,12 @@ export default class FlagsWithExtraSegmentsTreeViewProvider implements vscode.Tr
   public async getChildren(element?: TreeViewElement): Promise<TreeViewElement[]> {
     if (!element) {
       await this.outlineStore.whenReady();
-      return this.outlineStore.knownUris();
+      const uris = this.visibleUris();
+      const label = (uri: vscode.Uri) => getDisambiguatedLabel(uri, uris);
+      return uris.toSorted((a, b) => label(a).localeCompare(label(b)));
     } else if (element instanceof vscode.Uri) {
       const outline = await this.outlineStore.getOutline(element);
-      return (outline?.map?.allFeatures ?? []).filter(feature => feature.hasExtraSegments).toSorted((a, b) => a.name.localeCompare(b.name));;
+      return (outline?.map?.allFeatures ?? []).toSorted(byName);
     } else {
       return [];
     }

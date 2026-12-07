@@ -29,7 +29,7 @@ function makeConditions(children: vscode.DocumentSymbol[] = []): vscode.Document
   return sym;
 }
 
-const uri = vscode.Uri.parse('file:///test/flagpole.yaml');
+const uri = vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml');
 
 suite('transformers', () => {
   suite('LogicalValue', () => {
@@ -217,7 +217,7 @@ suite('transformers', () => {
     });
 
     test('rollout 100 with truncated conditions (no children, detail undefined) is partial', () => {
-      // Reproduces a large flagpole.yaml where the YAML language server hit
+      // Reproduces a large flag file where the YAML language server hit
       // `yaml.maxItemsComputed` and dropped the condition items. The
       // `conditions` key is present with `detail: undefined` (non-empty array),
       // but `children` is empty.

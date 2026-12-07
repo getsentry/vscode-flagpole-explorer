@@ -19,7 +19,7 @@ function makeConditions(children: vscode.DocumentSymbol[] = []): vscode.Document
   return sym;
 }
 
-const uri = vscode.Uri.parse('file:///test/flagpole.yaml');
+const uri = vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml');
 
 class TestableOutlineStore extends OutlineStore {
   public static testDocumentSymbolsToMap(uri: vscode.Uri, symbols: vscode.DocumentSymbol[]) {
@@ -285,8 +285,8 @@ suite('OutlineStore caching', () => {
       () => Promise.resolve([makeOptions('feature.organizations:flag-a')]),
     ]);
 
-    const outline1 = await store.getOutline(vscode.Uri.parse('file:///test/flagpole.yaml'));
-    const outline2 = await store.getOutline(vscode.Uri.parse('file:///test/flagpole.yaml'));
+    const outline1 = await store.getOutline(vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml'));
+    const outline2 = await store.getOutline(vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml'));
     assert.ok(outline1);
     assert.strictEqual(outline1, outline2);
     assert.strictEqual(store.fetchCount, 1);
@@ -373,9 +373,9 @@ suite('OutlineStore caching', () => {
       () => Promise.resolve([makeOptions('feature.organizations:flag-b')]),
     ]);
 
-    await store.getOutline(vscode.Uri.parse('file:///test/flagpole.yaml'));
-    store.forgetOutline(vscode.Uri.parse('file:///test/flagpole.yaml'));
-    const outline = await store.getOutline(vscode.Uri.parse('file:///test/flagpole.yaml'));
+    await store.getOutline(vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml'));
+    store.forgetOutline(vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml'));
+    const outline = await store.getOutline(vscode.Uri.parse('file:///test/getsentry-features/default/values.yaml'));
 
     assert.strictEqual(outline?.map?.allFeatures[0].name, 'feature.organizations:flag-b');
     assert.strictEqual(store.fetchCount, 2);

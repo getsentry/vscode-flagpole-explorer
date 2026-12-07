@@ -2,11 +2,11 @@ import * as vscode from 'vscode';
 import { Document, isAlias, isMap, isNode, isScalar, isSeq, Node, parseDocument, Scalar, YAMLMap, YAMLSeq } from 'yaml';
 
 /**
- * Builds the `DocumentSymbol` tree for a flagpole.yaml document by parsing the
+ * Builds the `DocumentSymbol` tree for a flagpole values.yaml document by parsing the
  * text ourselves rather than asking `vscode.executeDocumentSymbolProvider`.
  *
  * The YAML language server truncates its symbol tree once `yaml.maxItemsComputed`
- * is reached, and flagpole.yaml is large enough to exceed it. Past the cutoff,
+ * is reached, and the flag file is large enough to exceed it. Past the cutoff,
  * whole segment bodies come back with their children dropped, which the transform
  * layer then mis-reads as a fully rolled-out (100%) segment. Parsing here has no
  * item budget, so every feature is represented in full regardless of file size.
@@ -23,7 +23,7 @@ import { Document, isAlias, isMap, isNode, isScalar, isSeq, Node, parseDocument,
  *   - `range` spans the key start to the value's content end, `selectionRange`
  *     covers just the key.
  *
- * flagpole.yaml aliases whole segments and condition-value lists to shared
+ * The flag file aliases whole segments and condition-value lists to shared
  * anchors (`- *_internal_orgs_segment`, `value: *_customer_single_tenants`). An
  * alias is resolved to its anchor's node so the aliased segment's real rollout
  * and conditions are seen; otherwise it would look like a bare 100% segment. The
