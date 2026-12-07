@@ -17,10 +17,12 @@ export class FileTreeItem extends vscode.TreeItem {
   }
 }
 
+type ValueElement = Pick<LogicalValue, 'value' | 'children'>;
+
 export class ValueTreeItem extends vscode.TreeItem {
   constructor(
-    element: LogicalValue,
-    getIconPath: (element: LogicalValue) => undefined | vscode.ThemeIcon,
+    element: ValueElement,
+    getIconPath: (element: ValueElement) => undefined | vscode.ThemeIcon,
   ) {
     super(element.value, vscode.TreeItemCollapsibleState.Collapsed);
     this.description = String(Object.keys(element.children).length);

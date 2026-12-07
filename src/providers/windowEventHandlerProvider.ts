@@ -2,18 +2,17 @@ import * as vscode from 'vscode';
 import * as sentryVscode from '../utils/sentryVscode';
 import OutlineStore from '../stores/outlineStore';
 import FlagsByNameTreeViewProvider from './flagsByNameTreeViewProvider';
+import FlagsByRegionTreeViewProvider from './flagsByRegionTreeViewProvider';
 import {
-  CategoryTreeViewElement,
   FlagsByCreatedAtTreeViewProvider,
   FlagsByEnabledTreeViewProvider,
   FlagsByOwnerTreeViewProvider,
   FlagsByRolloutTreeViewProvider,
 } from './flagsByCategoryTreeProvider';
-import FlagsWithExtraSegmentsTreeViewProvider from './flagsWithExtraSegmentsTreeViewProvider';
 import EvaluateView from '../view/evaluateView';
 
 export default class WindowEventHandlerProvider {
-  views: vscode.TreeView<CategoryTreeViewElement>[] = [];
+  views: vscode.TreeView<unknown>[] = [];
 
   constructor(
     private context: vscode.ExtensionContext,
@@ -26,7 +25,11 @@ export default class WindowEventHandlerProvider {
     this.views = [
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByName', 
-        {treeDataProvider: new FlagsByNameTreeViewProvider(this.outlineStore), showCollapseAll: true},
+        {treeDataProvider: new FlagsByNameTreeViewProvider(this.outlineStore)},
+      ),
+      vscode.window.createTreeView(
+        'sentryFlagpoleFlagsByRegion',
+        {treeDataProvider: new FlagsByRegionTreeViewProvider(this.outlineStore), showCollapseAll: true},
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsByEnabled', 
@@ -46,7 +49,7 @@ export default class WindowEventHandlerProvider {
       ),
       vscode.window.createTreeView(
         'sentryFlagpoleFlagsWithExtraSegments', 
-        {treeDataProvider: new FlagsWithExtraSegmentsTreeViewProvider(this.outlineStore), showCollapseAll: true},
+        {treeDataProvider: new FlagsByNameTreeViewProvider(this.outlineStore, feature => feature.hasExtraSegments)},
       ),
     ];
 

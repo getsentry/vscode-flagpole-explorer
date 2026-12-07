@@ -2,12 +2,21 @@ import * as vscode from 'vscode';
 import { getRegion } from './flagpoleFiles';
 
 /**
- * Every region's file is named `values.yaml`, so the basename tells nothing
- * apart; the region folder is the name people know.
+ * `option-values/getsentry-features/<region>/values.yaml` is the same in every
+ * checkout, so only the region and the folders above that path tell files
+ * apart.
  */
 function labelSegments(uri: vscode.Uri): string[] {
   const segments = uri.path.split('/').filter(Boolean);
-  return getRegion(uri) === undefined ? segments : segments.slice(0, -1);
+  const region = getRegion(uri);
+  if (region === undefined) {
+    return segments;
+  }
+  const checkout = segments.slice(0, -3);
+  if (checkout.at(-1) === 'option-values') {
+    checkout.pop();
+  }
+  return [...checkout, region];
 }
 
 /**

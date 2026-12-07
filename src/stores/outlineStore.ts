@@ -152,6 +152,11 @@ export default class OutlineStore extends vscode.EventEmitter<Outline> {
     return Array.from(this._cache.values(), entry => entry.outline.uri);
   }
 
+  public async allOutlines(): Promise<Outline[]> {
+    const outlines = await Promise.all(this.knownUris().map(uri => this.getOutline(uri)));
+    return outlines.filter(outline => outline !== undefined);
+  }
+
   /**
    * Gets the cached Outline, recomputing it when the cache was built from a
    * different version of the document than what is currently open.

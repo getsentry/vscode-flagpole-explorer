@@ -125,6 +125,12 @@
           "visibility": "visible"
         },
         {
+          "id": "sentryFlagpoleFlagsByRegion",
+          "name": "By Region",
+          "icon": "./dist/static/flag.svg",
+          "visibility": "collapsed"
+        },
+        {
           "id": "sentryFlagpoleFlagsByOwner",
           "name": "By Owner",
           "icon": "./dist/static/flag.svg",

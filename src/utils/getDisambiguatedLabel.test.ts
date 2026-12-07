@@ -26,14 +26,8 @@ suite('getDisambiguatedLabel', () => {
     const b = region('/repo/.claude/worktrees/seer-agent-autofix-flag', 'default');
     const c = region('/repo', 'us');
 
-    assert.strictEqual(
-      getDisambiguatedLabel(a, [a, b, c]),
-      'repo/option-values/getsentry-features/default',
-    );
-    assert.strictEqual(
-      getDisambiguatedLabel(b, [a, b, c]),
-      'seer-agent-autofix-flag/option-values/getsentry-features/default',
-    );
+    assert.strictEqual(getDisambiguatedLabel(a, [a, b, c]), 'repo/default');
+    assert.strictEqual(getDisambiguatedLabel(b, [a, b, c]), 'seer-agent-autofix-flag/default');
     assert.strictEqual(getDisambiguatedLabel(c, [a, b, c]), 'us');
   });
 
