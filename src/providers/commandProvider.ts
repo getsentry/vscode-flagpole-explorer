@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import * as sentryVscode from '../utils/sentryVscode';
-import { OPERATORS, PROPERTIES } from '../types';
+import { EXPERIMENT_MODES, OPERATORS, PROPERTIES } from '../types';
 import EvaluateView from '../view/evaluateView';
 import { CommandRunner } from './terminalProvider';
 import { LogicalFeature, logicalFeatureToFeature } from '../transform/transformers';
@@ -42,7 +42,9 @@ export default class CommandProvider {
     snippet
       .appendText('  feature.organizations:').appendPlaceholder('my-new-flag').appendText(':\n')
       .appendText('    created_at: "').appendVariable('CURRENT_YEAR', '').appendText('-').appendVariable('CURRENT_MONTH', '').appendText('-').appendVariable('CURRENT_DATE', '').appendText('"\n')
+      .appendText('    description: ').appendPlaceholder('What this flag controls').appendText('\n')
       .appendText('    enabled: ').appendChoice(['true', 'false']).appendText('\n')
+      .appendText('    experiment_mode: ').appendChoice(['null', ...EXPERIMENT_MODES]).appendText('\n')
       .appendText('    owner:\n')
       .appendText('      team: ').appendPlaceholder('REQUIRED').appendText('\n')
       .appendText('      email: ').appendPlaceholder('yourname@sentry.io').appendText('\n')

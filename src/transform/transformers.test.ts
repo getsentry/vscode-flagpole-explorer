@@ -266,6 +266,39 @@ suite('transformers', () => {
   });
 
   suite('symbolToLogicalFeature', () => {
+    test('reads description, experiment_mode and condition name', () => {
+      const symbol = makeSymbol('feature.organizations:exp', '', [
+        makeSymbol('created_at', '2026-05-29'),
+        makeSymbol('description', 'An experiment'),
+        makeSymbol('experiment_mode', 'simple'),
+        makeSymbol('owner', '', [makeSymbol('team', 'issue_detection')]),
+        makeSymbol('segments', '', [
+          makeSymbol('0', '', [
+            makeSymbol('name', 'IA'),
+            makeConditions([
+              makeSymbol('0', '', [
+                makeSymbol('name', 'internal'),
+                makeSymbol('operator', 'not_matches'),
+                makeSymbol('property', 'user_email'),
+                makeSymbol('value', '', [makeSymbol('0', '*@example.com')]),
+              ]),
+            ]),
+          ]),
+        ]),
+      ]);
+      const result = symbolToLogicalFeature(uri, symbol);
+      assert.strictEqual(result.description, 'An experiment');
+      assert.strictEqual(result.experimentMode, 'simple');
+      assert.strictEqual(result.segments[0].conditions[0].name, 'internal');
+    });
+
+    test('experiment_mode null is not an experiment', () => {
+      const symbol = makeSymbol('feature.organizations:x', '', [
+        makeSymbol('experiment_mode', 'null'),
+      ]);
+      assert.strictEqual(symbolToLogicalFeature(uri, symbol).experimentMode, undefined);
+    });
+
     test('feature with one partial segment is partial', () => {
       const symbol = makeSymbol('feature.organizations:inbound-filters-v2', '', [
         makeSymbol('created_at', '2026-05-29'),
