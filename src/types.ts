@@ -4,10 +4,17 @@ export type Feature = {
     created_at: string;
     enabled?: boolean;
     owner: string;
+    description?: string;
+    experiment_mode?: ExperimentMode | null;
     segments: Segment[];
   };
   rollout: RolloutState;
 };
+
+/** `experiment_mode` values accepted by the sentry-options feature schema. */
+export type ExperimentMode = 'simple';
+
+export const EXPERIMENT_MODES: ExperimentMode[] = ['simple'];
 
 export const FEATURE_NAME_PATTERN = /^feature\.(?:organizations|projects)\:[a-z0-9-_.]+$/;
 export const FEATURE_NAME_LINE = /^\s*"?feature\.(?:organizations|projects)\:[\w\-]+\"?:/;
@@ -21,51 +28,49 @@ export type Segment = {
 
 export type RolloutState = '100%' | 'partial' | '0%';
 
-export type InCondition = {
+type ConditionBase = {
+  /** Optional label for the condition. */
+  name?: string;
+  property: PropertyName;
+};
+
+export type InCondition = ConditionBase & {
   operator: 'in';
-  property: PropertyName;
   value: number[] | string[];
 };
 
-export type NotInCondition = {
+export type NotInCondition = ConditionBase & {
   operator: 'not_in';
-  property: PropertyName;
   value: number[] | string[];
 };
 
-export type ContainsCondition = {
+export type ContainsCondition = ConditionBase & {
   operator: 'contains';
-  property: PropertyName;
   value: number | string;
 };
 
-export type NotContainsCondition = {
+export type NotContainsCondition = ConditionBase & {
   operator: 'not_contains';
-  property: PropertyName;
   value: number | string;
 };
 
-export type EqualsCondition = {
+export type EqualsCondition = ConditionBase & {
   operator: 'equals';
-  property: PropertyName;
   value: number | string | boolean | number[] | string[];
 };
 
-export type NotEqualsCondition = {
+export type NotEqualsCondition = ConditionBase & {
   operator: 'not_equals';
-  property: PropertyName;
   value: number | string | boolean | number[] | string[];
 };
 
-export type MatchesCondition = {
+export type MatchesCondition = ConditionBase & {
   operator: 'matches';
-  property: PropertyName;
   value: string[];
 };
 
-export type NotMatchesCondition = {
+export type NotMatchesCondition = ConditionBase & {
   operator: 'not_matches';
-  property: PropertyName;
   value: string[];
 };
 

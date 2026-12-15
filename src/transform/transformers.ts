@@ -22,6 +22,8 @@ export type LogicalFeature = {
   created_at: string;
   enabled: boolean;
   owner: string;
+  description?: string;
+  experimentMode?: string;
   segmentsSymbol: vscode.DocumentSymbol | undefined,
   segments: LogicalSegment[];
   rolloutState: RolloutState;
@@ -43,6 +45,7 @@ export type LogicalCondition = {
   symbol: vscode.DocumentSymbol,
   parent: vscode.DocumentSymbol,  
   uri: vscode.Uri;
+  name?: string;
   property: string;
   operator: string;
   value: string | string[];
@@ -55,10 +58,13 @@ export function logicalFeatureToFeature(logicalFeature: LogicalFeature): Feature
       created_at: logicalFeature.created_at,
       enabled: logicalFeature.enabled,
       owner: logicalFeature.owner,
+      description: logicalFeature.description,
+      experiment_mode: logicalFeature.experimentMode === 'simple' ? 'simple' : undefined,
       segments: logicalFeature.segments.map(segment => ({
         name: segment.name,
         rollout: segment.rollout,
         conditions: segment.conditions.map(condition => ({
+          name: condition.name,
           property: condition.property,
           operator: condition.operator,
           value: condition.value,
@@ -73,6 +79,8 @@ export function symbolToLogicalFeature(uri: vscode.Uri, symbol: vscode.DocumentS
   const createdAt = symbol.children.find(child => child.name === 'created_at');
   const enabled = symbol.children.find(child => child.name === 'enabled');
   const owner = symbol.children.find(child => child.name === 'owner');
+  const description = symbol.children.find(child => child.name === 'description');
+  const experimentMode = symbol.children.find(child => child.name === 'experiment_mode');
   const segmentsSymbol = symbol.children.find(child => child.name === 'segments');
   const segments = segmentsSymbol?.children.map(symbol => symbolToLogicalSegment(uri, symbol)) ?? [];
 
@@ -102,6 +110,9 @@ export function symbolToLogicalFeature(uri: vscode.Uri, symbol: vscode.DocumentS
     created_at: createdAt?.detail ?? '',
     enabled: enabled?.detail !== 'false', // default to true if omitted
     owner: ownerValue,
+    description: description?.detail,
+    // YAML `null` and an omitted key both mean "not an experiment".
+    experimentMode: experimentMode?.detail === 'null' ? undefined : experimentMode?.detail,
     segmentsSymbol,
     segments,
     rolloutState: rolloutState ?? '0%', // defaults to 0% of there are no segments
@@ -155,10 +166,12 @@ export function symbolToLogicalCondition(
   const operator = symbol.children.find(child => child.name === 'operator');
   const property = symbol.children.find(child => child.name === 'property');
   const value = symbol.children.find(child => child.name === 'value');
+  const name = symbol.children.find(child => child.name === 'name');
   return {
     symbol,
     parent,
     uri,
+    name: name?.detail,
     operator: operator?.detail ?? '',
     property: property?.detail ?? '',
     value: conditionValue(value),
